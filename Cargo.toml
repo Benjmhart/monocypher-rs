@@ -1,0 +1,36 @@
+[package]
+name = "monocypher-rs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+description = "Safe Rust port of Loup Vaillant's Monocypher v4.0.3"
+repository = "https://github.com/LoupVaillant/Monocypher"
+license = "BSD-2-Clause OR CC0-1.0"
+readme = "README.md"
+keywords = ["cryptography", "aead", "blake2b", "argon2", "x25519", "eddsa", "poly1305", "chacha20"]
+categories = ["cryptography"]
+publish = false
+
+[lib]
+name = "monocypher_rs"
+path = "src/lib.rs"
+
+[dependencies]
+# `subtle` provides constant-time comparison primitives (`ConstantTimeEq`,
+# `Choice`) used to port `crypto_verify16/32/64` without any secret-dependent
+# branch or `==` on secret bytes. It is a pure-Rust, audited constant-time
+# abstraction and is the only dependency whose entire purpose is constant-time
+# arithmetic — exactly what the constant-time requirement demands.
+subtle = "2"
+
+# `zeroize` provides `Zeroize`/`ZeroizeOnDrop`, used to wipe every key-holding
+# type and context (mirroring the C `crypto_wipe` calls) and to scrub
+# intermediate stack secrets. It uses volatile writes so the wipes survive
+# optimizer removal, matching the C `volatile` wipe.
+zeroize = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
