@@ -1,10 +1,10 @@
 #![forbid(unsafe_code)]
 
 mod common;
-use common::{compare, hex, u32_hex, unhex, LENGTHS, Rng};
+use common::{LENGTHS, Rng, compare, hex, u32_hex, unhex};
 use monocypher_rs::{
-    crypto_aead_init_x, crypto_aead_lock, crypto_aead_read, crypto_aead_unlock, crypto_aead_write,
-    AeadCtx,
+    AeadCtx, crypto_aead_init_x, crypto_aead_lock, crypto_aead_read, crypto_aead_unlock,
+    crypto_aead_write,
 };
 
 fn run_rust(input: &str) -> String {
@@ -82,8 +82,13 @@ fn run_rust(input: &str) -> String {
                 let n = (cipher.len() - off).min(chunk);
                 let mut mac = [0u8; 16];
                 mac.copy_from_slice(&macs[off / chunk * 16..off / chunk * 16 + 16]);
-                if crypto_aead_read(&mut ctx, &mut plain[off..off + n], &mac, &ad, &cipher[off..off + n])
-                    != 0
+                if crypto_aead_read(
+                    &mut ctx,
+                    &mut plain[off..off + n],
+                    &mac,
+                    &ad,
+                    &cipher[off..off + n],
+                ) != 0
                 {
                     rc = -1;
                 }

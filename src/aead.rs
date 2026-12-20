@@ -23,8 +23,9 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::chacha20::crypto_chacha20_djb;
 use crate::int::gap;
-use crate::poly1305::{crypto_poly1305_final, crypto_poly1305_init, crypto_poly1305_update,
-    Poly1305Ctx};
+use crate::poly1305::{
+    Poly1305Ctx, crypto_poly1305_final, crypto_poly1305_init, crypto_poly1305_update,
+};
 use crate::verify::crypto_verify16;
 
 /// Incremental XChaCha20-Poly1305 context. Holds the secret `key`, wiped on
@@ -36,12 +37,7 @@ pub struct AeadCtx {
     pub nonce: [u8; 8],
 }
 
-fn lock_auth(
-    mac: &mut [u8; 16],
-    auth_key: &[u8; 32],
-    ad: &[u8],
-    cipher_text: &[u8],
-) {
+fn lock_auth(mac: &mut [u8; 16], auth_key: &[u8; 32], ad: &[u8], cipher_text: &[u8]) {
     let ad_size = ad.len();
     let text_size = cipher_text.len();
 
@@ -97,8 +93,14 @@ pub fn crypto_aead_write(
 
     let mut auth_key = [0u8; 64];
     crypto_chacha20_djb(&mut auth_key, None, 64, &ctx.key, &ctx.nonce, ctx.counter);
-    crypto_chacha20_djb(cipher_text, Some(plain_text), text_size, &ctx.key, &ctx.nonce,
-                        ctx.counter.wrapping_add(1));
+    crypto_chacha20_djb(
+        cipher_text,
+        Some(plain_text),
+        text_size,
+        &ctx.key,
+        &ctx.nonce,
+        ctx.counter.wrapping_add(1),
+    );
     lock_auth(mac, &auth_key[0..32].try_into().unwrap(), ad, cipher_text);
     ctx.key.copy_from_slice(&auth_key[32..64]);
     auth_key.zeroize();
@@ -116,11 +118,22 @@ pub fn crypto_aead_read(
     let mut auth_key = [0u8; 64];
     let mut real_mac = [0u8; 16];
     crypto_chacha20_djb(&mut auth_key, None, 64, &ctx.key, &ctx.nonce, ctx.counter);
-    lock_auth(&mut real_mac, &auth_key[0..32].try_into().unwrap(), ad, cipher_text);
+    lock_auth(
+        &mut real_mac,
+        &auth_key[0..32].try_into().unwrap(),
+        ad,
+        cipher_text,
+    );
     let mismatch = crypto_verify16(mac, &real_mac);
     if mismatch == 0 {
-        crypto_chacha20_djb(plain_text, Some(cipher_text), text_size, &ctx.key, &ctx.nonce,
-                            ctx.counter.wrapping_add(1));
+        crypto_chacha20_djb(
+            plain_text,
+            Some(cipher_text),
+            text_size,
+            &ctx.key,
+            &ctx.nonce,
+            ctx.counter.wrapping_add(1),
+        );
         ctx.key.copy_from_slice(&auth_key[32..64]);
     }
     auth_key.zeroize();

@@ -20,43 +20,37 @@
 
 use crate::eddsa::{ge_madd, ge_scalarmult_base_point};
 use crate::fe::{
-    Fe, fe_add, fe_ccopy, fe_cswap, fe_0, fe_frombytes, fe_invert, fe_mul,
-    fe_mul_small, fe_neg, fe_sq, fe_sub, fe_tobytes, fe_1, FE_ONE, LOP_X,
-    LOP_Y, SQRTM1, D2,
+    D2, FE_ONE, Fe, LOP_X, LOP_Y, SQRTM1, fe_0, fe_1, fe_add, fe_ccopy, fe_cswap, fe_frombytes,
+    fe_invert, fe_mul, fe_mul_small, fe_neg, fe_sq, fe_sub, fe_tobytes,
 };
 use crate::int::{load32_le, load32_le_buf, store32_le_buf};
 use zeroize::Zeroize;
 
 // Curve25519 order L, as 8 little-endian u32 limbs.
 const L: [u32; 8] = [
-    0x5cf5d3ed, 0x5812631a, 0xa2f79cd6, 0x14def9de,
-    0x00000000, 0x00000000, 0x00000000, 0x10000000,
+    0x5cf5d3ed, 0x5812631a, 0xa2f79cd6, 0x14def9de, 0x00000000, 0x00000000, 0x00000000, 0x10000000,
 ];
 
 // L - 2, as 32 bytes (little endian).
 const LM2: [u8; 32] = [
-    0xeb, 0xd3, 0xf5, 0x5c, 0x1a, 0x63, 0x12, 0x58,
-    0xd6, 0x9c, 0xf7, 0xa2, 0xde, 0xf9, 0xde, 0x14,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10,
+    0xeb, 0xd3, 0xf5, 0x5c, 0x1a, 0x63, 0x12, 0x58, 0xd6, 0x9c, 0xf7, 0xa2, 0xde, 0xf9, 0xde, 0x14,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10,
 ];
 
 // 1 in Montgomery form (mod L).
 const M_INV_START: [u32; 8] = [
-    0x8d98951d, 0xd6ec3174, 0x737dcf70, 0xc6ef5bf4,
-    0xfffffffe, 0xffffffff, 0xffffffff, 0x0fffffff,
+    0x8d98951d, 0xd6ec3174, 0x737dcf70, 0xc6ef5bf4, 0xfffffffe, 0xffffffff, 0xffffffff, 0x0fffffff,
 ];
 
 // Montgomery reduction constant k = (r*(1/r) - 1) / L, mod L.
 const REDC_K: [u32; 8] = [
-    0x12547e1b, 0xd2b51da3, 0xfdba84ff, 0xb1a206f2,
-    0xffa36bea, 0x14e75438, 0x6fe91836, 0x9db6c6f2,
+    0x12547e1b, 0xd2b51da3, 0xfdba84ff, 0xb1a206f2, 0xffa36bea, 0x14e75438, 0x6fe91836, 0x9db6c6f2,
 ];
 
 // Barrett reduction constant r[9] for mod L.
 const MOD_L_R: [u32; 9] = [
-    0x0a2c131b, 0xed9ce5a3, 0x086329a7, 0x2106215d,
-    0xffffffeb, 0xffffffff, 0xffffffff, 0xffffffff, 0x0000000f,
+    0x0a2c131b, 0xed9ce5a3, 0x086329a7, 0x2106215d, 0xffffffeb, 0xffffffff, 0xffffffff, 0xffffffff,
+    0x0000000f,
 ];
 
 /// `p = a * b + p` (schoolbook multiplication, 8 x 8 -> 16 limbs).
@@ -78,9 +72,7 @@ fn multiply(p: &mut [u32; 16], a: &[u32; 8], b: &[u32; 8]) {
 pub(crate) fn is_above_l(x: &[u32; 8]) -> i32 {
     let mut carry: u64 = 1;
     for i in 0..8 {
-        carry = carry
-            .wrapping_add(x[i] as u64)
-            .wrapping_add(!L[i] as u64);
+        carry = carry.wrapping_add(x[i] as u64).wrapping_add(!L[i] as u64);
         carry >>= 32;
     }
     carry as i32 // 0 or 1
@@ -164,9 +156,7 @@ fn mod_l(reduced: &mut [u8; 32], x: &[u32; 16]) {
     // xr = x - xr
     let mut carry: u64 = 1;
     for i in 0..8 {
-        carry = carry
-            .wrapping_add(x[i] as u64)
-            .wrapping_add(!xr[i] as u64);
+        carry = carry.wrapping_add(x[i] as u64).wrapping_add(!xr[i] as u64);
         xr[i] = carry as u32;
         carry >>= 32;
     }
@@ -237,8 +227,7 @@ pub(crate) fn scalar_bit(s: &[u8], i: i32) -> i32 {
 
 /// Montgomery ladder scalar multiplication: `q = scalar * p` over `nb_bits`
 /// bits. Constant time.
-pub(crate) fn scalarmult(q: &mut [u8; 32], scalar: &[u8; 32], p: &[u8; 32],
-                         nb_bits: i32) {
+pub(crate) fn scalarmult(q: &mut [u8; 32], scalar: &[u8; 32], p: &[u8; 32], nb_bits: i32) {
     let mut x1 = fe_frombytes(p);
 
     let mut x2 = fe_1();
@@ -302,9 +291,11 @@ pub(crate) fn scalarmult(q: &mut [u8; 32], scalar: &[u8; 32], p: &[u8; 32],
 
 /// `crypto_x25519(raw_shared_secret[32], your_secret_key[32],
 /// their_public_key[32])`.
-pub fn crypto_x25519(shared_secret: &mut [u8; 32],
-                     your_secret_key: &[u8; 32],
-                     their_public_key: &[u8; 32]) {
+pub fn crypto_x25519(
+    shared_secret: &mut [u8; 32],
+    your_secret_key: &[u8; 32],
+    their_public_key: &[u8; 32],
+) {
     let mut e = [0u8; 32];
     crypto_eddsa_trim_scalar(&mut e, your_secret_key);
     scalarmult(shared_secret, &e, their_public_key, 255);
@@ -312,10 +303,11 @@ pub fn crypto_x25519(shared_secret: &mut [u8; 32],
 }
 
 /// `crypto_x25519_public_key(public_key[32], secret_key[32])`.
-pub fn crypto_x25519_public_key(public_key: &mut [u8; 32],
-                                secret_key: &[u8; 32]) {
-    static BASE_POINT: [u8; 32] = [9u8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+pub fn crypto_x25519_public_key(public_key: &mut [u8; 32], secret_key: &[u8; 32]) {
+    static BASE_POINT: [u8; 32] = [
+        9u8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0,
+    ];
     crypto_x25519(public_key, secret_key, &BASE_POINT);
 }
 
@@ -361,13 +353,11 @@ pub(crate) fn add_xl(s: &mut [u8; 32], x: u8) {
 
 /// `crypto_x25519_dirty_small(pk[32], sk[32])`: "dirty" public key using the
 /// small (base point of order 8*L) variant — leaks 3 bits of the secret key.
-pub fn crypto_x25519_dirty_small(public_key: &mut [u8; 32],
-                                 secret_key: &[u8; 32]) {
+pub fn crypto_x25519_dirty_small(public_key: &mut [u8; 32], secret_key: &[u8; 32]) {
     static DIRTY_BASE_POINT: [u8; 32] = [
-        0xd8, 0x86, 0x1a, 0xa2, 0x78, 0x7a, 0xd9, 0x26,
-        0x8b, 0x74, 0x74, 0xb6, 0x82, 0xe3, 0xbe, 0xc3,
-        0xce, 0x36, 0x9a, 0x1e, 0x5e, 0x31, 0x47, 0xa2,
-        0x6d, 0x37, 0x7c, 0xfd, 0x20, 0xb5, 0xdf, 0x75,
+        0xd8, 0x86, 0x1a, 0xa2, 0x78, 0x7a, 0xd9, 0x26, 0x8b, 0x74, 0x74, 0xb6, 0x82, 0xe3, 0xbe,
+        0xc3, 0xce, 0x36, 0x9a, 0x1e, 0x5e, 0x31, 0x47, 0xa2, 0x6d, 0x37, 0x7c, 0xfd, 0x20, 0xb5,
+        0xdf, 0x75,
     ];
     let mut scalar = [0u8; 32];
     crypto_eddsa_trim_scalar(&mut scalar, secret_key);
@@ -378,8 +368,7 @@ pub fn crypto_x25519_dirty_small(public_key: &mut [u8; 32],
 
 /// `crypto_x25519_dirty_fast(pk[32], sk[32])`: "dirty" public key using the
 /// fast Edwards-space scalar multiplication plus a low-order point.
-pub fn crypto_x25519_dirty_fast(public_key: &mut [u8; 32],
-                                secret_key: &[u8; 32]) {
+pub fn crypto_x25519_dirty_fast(public_key: &mut [u8; 32], secret_key: &[u8; 32]) {
     let mut scalar = [0u8; 32];
     crypto_eddsa_trim_scalar(&mut scalar, secret_key);
     let mut pk = ge_scalarmult_base_point(&scalar);
@@ -392,11 +381,7 @@ pub fn crypto_x25519_dirty_fast(public_key: &mut [u8; 32],
     // the result to `u8` when it is passed to `select_lop`, so the top two
     // values wrap: 254 -> 0 and 255 -> 1.
     select_lop(&mut t2, &LOP_Y, &FE_ONE, secret_key[0].wrapping_add(2));
-    let low_order_point = [
-        fe_add(t2, t1),
-        fe_sub(t2, t1),
-        fe_mul(fe_mul(t2, t1), D2),
-    ];
+    let low_order_point = [fe_add(t2, t1), fe_sub(t2, t1), fe_mul(fe_mul(t2, t1), D2)];
     pk = ge_madd(pk, &low_order_point);
 
     // Convert to Montgomery u coordinate (we ignore the sign of x):
@@ -415,9 +400,11 @@ pub fn crypto_x25519_dirty_fast(public_key: &mut [u8; 32],
 /// `crypto_x25519_inverse(blind_salt[32], private_key[32], curve_point[32])`:
 // OPRF-style inverse: `blind_salt = (private_key^-1 mod L, cofactor cleared)
 // * curve_point` over 256 bits.
-pub fn crypto_x25519_inverse(blind_salt: &mut [u8; 32],
-                             private_key: &[u8; 32],
-                             curve_point: &[u8; 32]) {
+pub fn crypto_x25519_inverse(
+    blind_salt: &mut [u8; 32],
+    private_key: &[u8; 32],
+    curve_point: &[u8; 32],
+) {
     // m_inv = 1 in Montgomery form
     let mut m_inv = [0u32; 8];
     m_inv.copy_from_slice(&M_INV_START);

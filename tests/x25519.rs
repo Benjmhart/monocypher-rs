@@ -1,11 +1,10 @@
 #![forbid(unsafe_code)]
 
 mod common;
-use common::{compare, hex, parse_vectors, require_oracle, run_c, unhex, vector_path, Rng};
+use common::{Rng, compare, hex, parse_vectors, require_oracle, run_c, unhex, vector_path};
 use monocypher_rs::{
-    crypto_eddsa_to_x25519, crypto_x25519, crypto_x25519_dirty_fast,
-    crypto_x25519_dirty_small, crypto_x25519_inverse, crypto_x25519_public_key,
-    crypto_x25519_to_eddsa,
+    crypto_eddsa_to_x25519, crypto_x25519, crypto_x25519_dirty_fast, crypto_x25519_dirty_small,
+    crypto_x25519_inverse, crypto_x25519_public_key, crypto_x25519_to_eddsa,
 };
 
 fn run_rust(input: &str) -> String {
@@ -77,7 +76,10 @@ fn upstream_x25519_vectors() {
 #[test]
 fn rfc7748_iterated_known_answer() {
     // RFC 7748 section 5.2: X25519(k, u) with k = u = 9, iterated 1000 times.
-    let mut k = [9u8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    let mut k = [
+        9u8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0,
+    ];
     let mut u = k;
     let mut out = [0u8; 32];
     for _ in 0..1000 {
@@ -87,8 +89,7 @@ fn rfc7748_iterated_known_answer() {
     }
     assert_eq!(
         k,
-        unhex("684cf59ba83309552800ef566f2f4d3c1c3887c49360e3875f2eb94d99532c51")
-            .as_slice(),
+        unhex("684cf59ba83309552800ef566f2f4d3c1c3887c49360e3875f2eb94d99532c51").as_slice(),
         "RFC 7748 iterated X25519 mismatch"
     );
 }
@@ -136,7 +137,9 @@ fn dirty_fast_cofactor_wraps_byte_add() {
     // C computes `secret_key[0] + 2` in `int` arithmetic and truncates the
     // result to `u8` on entry to `select_lop`, so 254 -> 0 and 255 -> 1.  The
     // Rust port must match that wrapping instead of overflowing in debug.
-    let Some(_) = require_oracle() else { return; };
+    let Some(_) = require_oracle() else {
+        return;
+    };
     for first in [0u8, 253, 254, 255] {
         let mut sk = [0u8; 32];
         sk[0] = first;
@@ -146,6 +149,10 @@ fn dirty_fast_cofactor_wraps_byte_add() {
         let mut pk = [0u8; 32];
         crypto_x25519_dirty_fast(&mut pk, &sk);
         let c = run_c(&[format!("crypto_x25519_dirty_fast {}", hex(&sk))]);
-        assert_eq!(hex(&pk), c[0], "dirty_fast mismatch for secret_key[0]={first}");
+        assert_eq!(
+            hex(&pk),
+            c[0],
+            "dirty_fast mismatch for secret_key[0]={first}"
+        );
     }
 }

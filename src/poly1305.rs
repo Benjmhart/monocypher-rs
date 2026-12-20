@@ -72,10 +72,26 @@ fn poly_blocks(ctx: &mut Poly1305Ctx, input: &[u8], nb_blocks: usize, end: u32) 
         let s4 = (h4 as u64) + (end as u64);
 
         // (h + c) * r, without carry propagation
-        let x0 = s0 * (r0 as u64) + s1 * (rr3 as u64) + s2 * (rr2 as u64) + s3 * (rr1 as u64) + s4 * (rr0 as u64);
-        let x1 = s0 * (r1 as u64) + s1 * (r0 as u64) + s2 * (rr3 as u64) + s3 * (rr2 as u64) + s4 * (rr1 as u64);
-        let x2 = s0 * (r2 as u64) + s1 * (r1 as u64) + s2 * (r0 as u64) + s3 * (rr3 as u64) + s4 * (rr2 as u64);
-        let x3 = s0 * (r3 as u64) + s1 * (r2 as u64) + s2 * (r1 as u64) + s3 * (r0 as u64) + s4 * (rr3 as u64);
+        let x0 = s0 * (r0 as u64)
+            + s1 * (rr3 as u64)
+            + s2 * (rr2 as u64)
+            + s3 * (rr1 as u64)
+            + s4 * (rr0 as u64);
+        let x1 = s0 * (r1 as u64)
+            + s1 * (r0 as u64)
+            + s2 * (rr3 as u64)
+            + s3 * (rr2 as u64)
+            + s4 * (rr1 as u64);
+        let x2 = s0 * (r2 as u64)
+            + s1 * (r1 as u64)
+            + s2 * (r0 as u64)
+            + s3 * (rr3 as u64)
+            + s4 * (rr2 as u64);
+        let x3 = s0 * (r3 as u64)
+            + s1 * (r2 as u64)
+            + s2 * (r1 as u64)
+            + s3 * (r0 as u64)
+            + s4 * (rr3 as u64);
         let x4 = s4 * (rr4 as u64);
 
         // partial reduction modulo 2^130 - 5

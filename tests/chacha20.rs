@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 
 mod common;
-use common::{compare, hex, parse_vectors, u32_hex, u64_hex, unhex, vector_path, LENGTHS, Rng};
+use common::{LENGTHS, Rng, compare, hex, parse_vectors, u32_hex, u64_hex, unhex, vector_path};
 use monocypher_rs::{
     crypto_chacha20_djb, crypto_chacha20_h, crypto_chacha20_ietf, crypto_chacha20_x,
 };
@@ -130,8 +130,7 @@ fn hchacha20_known_answer() {
     crypto_chacha20_h(&mut out, &key, &input);
     assert_eq!(
         out,
-        unhex("82413b4227b27bfed30e42508a877d73a0f9e4d58a74a853c12ec41326d3ecdc")
-            .as_slice(),
+        unhex("82413b4227b27bfed30e42508a877d73a0f9e4d58a74a853c12ec41326d3ecdc").as_slice(),
         "HChaCha20 known answer mismatch"
     );
 }
@@ -179,7 +178,11 @@ fn differential_chacha20() {
         for _ in 0..4 {
             let key: [u8; 32] = rng.bytes(32).as_slice().try_into().unwrap();
             let plain = rng.bytes(*len);
-            let p = if plain.is_empty() { "-".into() } else { hex(&plain) };
+            let p = if plain.is_empty() {
+                "-".into()
+            } else {
+                hex(&plain)
+            };
 
             let nonce8: [u8; 8] = rng.bytes(8).as_slice().try_into().unwrap();
             let ctr8 = rng.next();
@@ -211,11 +214,7 @@ fn differential_chacha20() {
             ));
 
             let input16: [u8; 16] = rng.bytes(16).as_slice().try_into().unwrap();
-            inputs.push(format!(
-                "crypto_chacha20_h {} {}",
-                hex(&key),
-                hex(&input16)
-            ));
+            inputs.push(format!("crypto_chacha20_h {} {}", hex(&key), hex(&input16)));
         }
     }
     eprintln!("differential_chacha20: {} cases", inputs.len());

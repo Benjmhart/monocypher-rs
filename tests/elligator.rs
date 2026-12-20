@@ -1,10 +1,8 @@
 #![forbid(unsafe_code)]
 
 mod common;
-use common::{compare, hex, parse_vectors, unhex, vector_path, Rng};
-use monocypher_rs::{
-    crypto_elligator_key_pair, crypto_elligator_map, crypto_elligator_rev,
-};
+use common::{Rng, compare, hex, parse_vectors, unhex, vector_path};
+use monocypher_rs::{crypto_elligator_key_pair, crypto_elligator_map, crypto_elligator_rev};
 
 fn run_rust(input: &str) -> String {
     let parts: Vec<&str> = input.split(' ').collect();

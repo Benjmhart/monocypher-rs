@@ -23,10 +23,14 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 use crate::int::{gap, load64_le_buf, rotr64, store64_le_buf};
 
 pub(crate) const IV: [u64; 8] = [
-    0x6a09e667f3bcc908, 0xbb67ae8584caa73b,
-    0x3c6ef372fe94f82b, 0xa54ff53a5f1d36f1,
-    0x510e527fade682d1, 0x9b05688c2b3e6c1f,
-    0x1f83d9abfb41bd6b, 0x5be0cd19137e2179,
+    0x6a09e667f3bcc908,
+    0xbb67ae8584caa73b,
+    0x3c6ef372fe94f82b,
+    0xa54ff53a5f1d36f1,
+    0x510e527fade682d1,
+    0x9b05688c2b3e6c1f,
+    0x1f83d9abfb41bd6b,
+    0x5be0cd19137e2179,
 ];
 
 const SIGMA: [[u8; 16]; 12] = [
@@ -77,21 +81,36 @@ fn blake2b_compress(ctx: &mut Blake2bCtx, is_last_block: i32) {
     }
 
     // init work vector
-    let mut v0 = ctx.hash[0]; let mut v8  = IV[0];
-    let mut v1 = ctx.hash[1]; let mut v9  = IV[1];
-    let mut v2 = ctx.hash[2]; let mut v10 = IV[2];
-    let mut v3 = ctx.hash[3]; let mut v11 = IV[3];
-    let mut v4 = ctx.hash[4]; let mut v12 = IV[4] ^ ctx.input_offset[0];
-    let mut v5 = ctx.hash[5]; let mut v13 = IV[5] ^ ctx.input_offset[1];
-    let mut v6 = ctx.hash[6]; let mut v14 = IV[6] ^ (is_last_block as u64).wrapping_neg();
-    let mut v7 = ctx.hash[7]; let mut v15 = IV[7];
+    let mut v0 = ctx.hash[0];
+    let mut v8 = IV[0];
+    let mut v1 = ctx.hash[1];
+    let mut v9 = IV[1];
+    let mut v2 = ctx.hash[2];
+    let mut v10 = IV[2];
+    let mut v3 = ctx.hash[3];
+    let mut v11 = IV[3];
+    let mut v4 = ctx.hash[4];
+    let mut v12 = IV[4] ^ ctx.input_offset[0];
+    let mut v5 = ctx.hash[5];
+    let mut v13 = IV[5] ^ ctx.input_offset[1];
+    let mut v6 = ctx.hash[6];
+    let mut v14 = IV[6] ^ (is_last_block as u64).wrapping_neg();
+    let mut v7 = ctx.hash[7];
+    let mut v15 = IV[7];
 
     let input = &ctx.input;
 
     // mangle work vector
     macro_rules! g {
         ($a:ident, $b:ident, $c:ident, $d:ident, $xi:expr, $yi:expr) => {
-            blake2_g(&mut $a, &mut $b, &mut $c, &mut $d, input[$xi as usize], input[$yi as usize]);
+            blake2_g(
+                &mut $a,
+                &mut $b,
+                &mut $c,
+                &mut $d,
+                input[$xi as usize],
+                input[$yi as usize],
+            );
         };
     }
     let s = SIGMA;
@@ -214,7 +233,12 @@ fn blake2b_compress(ctx: &mut Blake2bCtx, is_last_block: i32) {
     ctx.hash[7] ^= v7 ^ v15;
 }
 
-pub fn crypto_blake2b_keyed_init(ctx: &mut Blake2bCtx, hash_size: usize, key: &[u8], key_size: usize) {
+pub fn crypto_blake2b_keyed_init(
+    ctx: &mut Blake2bCtx,
+    hash_size: usize,
+    key: &[u8],
+    key_size: usize,
+) {
     // initial hash
     ctx.hash = IV;
     ctx.hash[0] ^= 0x01010000u64 ^ ((key_size as u64) << 8) ^ (hash_size as u64);
@@ -320,8 +344,13 @@ pub fn crypto_blake2b_final(ctx: &mut Blake2bCtx, hash: &mut [u8]) {
     ctx.zeroize();
 }
 
-pub fn crypto_blake2b_keyed(hash: &mut [u8], hash_size: usize, key: &[u8], key_size: usize,
-                            message: &[u8]) {
+pub fn crypto_blake2b_keyed(
+    hash: &mut [u8],
+    hash_size: usize,
+    key: &[u8],
+    key_size: usize,
+    message: &[u8],
+) {
     let mut ctx = Blake2bCtx {
         hash: [0; 8],
         input_offset: [0; 2],

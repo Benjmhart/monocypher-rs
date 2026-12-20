@@ -866,7 +866,9 @@ fn differential_poly1305() {
     // to 0x0fffffff/0x0ffffffc, so the u64 products stay below 2^64).  Run in
     // debug to confirm no limb-overflow panic.
     let ff_key = [0xffu8; 32];
-    for len in [0usize, 1, 15, 16, 17, 31, 32, 33, 63, 64, 65, 127, 128, 129, 256, 257] {
+    for len in [
+        0usize, 1, 15, 16, 17, 31, 32, 33, 63, 64, 65, 127, 128, 129, 256, 257,
+    ] {
         let msg = vec![0xffu8; len];
         inputs.push(format!("crypto_poly1305 {} {}", hex(&ff_key), hex(&msg)));
     }

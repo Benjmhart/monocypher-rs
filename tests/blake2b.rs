@@ -1,24 +1,26 @@
 #![forbid(unsafe_code)]
 
 mod common;
-use common::{compare, hex, parse_vectors, u32_hex, unhex, vector_path, LENGTHS, Rng};
+use common::{LENGTHS, Rng, compare, hex, parse_vectors, u32_hex, unhex, vector_path};
 use monocypher_rs::{
-    crypto_blake2b, crypto_blake2b_final, crypto_blake2b_init, crypto_blake2b_keyed,
-    crypto_blake2b_keyed_init, crypto_blake2b_update, Blake2bCtx,
+    Blake2bCtx, crypto_blake2b, crypto_blake2b_final, crypto_blake2b_init, crypto_blake2b_keyed,
+    crypto_blake2b_keyed_init, crypto_blake2b_update,
 };
 
 fn run_rust(input: &str) -> String {
     let parts: Vec<&str> = input.split(' ').collect();
     match parts[0] {
         "crypto_blake2b" => {
-            let hash_size = u32::from_le_bytes(unhex(parts[1]).as_slice().try_into().unwrap()) as usize;
+            let hash_size =
+                u32::from_le_bytes(unhex(parts[1]).as_slice().try_into().unwrap()) as usize;
             let message = unhex(parts[2]);
             let mut out = vec![0u8; hash_size];
             crypto_blake2b(&mut out, hash_size, &message);
             hex(&out)
         }
         "crypto_blake2b_keyed" => {
-            let hash_size = u32::from_le_bytes(unhex(parts[1]).as_slice().try_into().unwrap()) as usize;
+            let hash_size =
+                u32::from_le_bytes(unhex(parts[1]).as_slice().try_into().unwrap()) as usize;
             let key = unhex(parts[2]);
             let message = unhex(parts[3]);
             let mut out = vec![0u8; hash_size];
@@ -26,7 +28,8 @@ fn run_rust(input: &str) -> String {
             hex(&out)
         }
         "crypto_blake2b_inc" => {
-            let hash_size = u32::from_le_bytes(unhex(parts[1]).as_slice().try_into().unwrap()) as usize;
+            let hash_size =
+                u32::from_le_bytes(unhex(parts[1]).as_slice().try_into().unwrap()) as usize;
             let key = unhex(parts[2]);
             let message = unhex(parts[3]);
             let chunk = u32::from_le_bytes(unhex(parts[4]).as_slice().try_into().unwrap()) as usize;
@@ -66,7 +69,11 @@ fn upstream_blake2b_vectors() {
         let hash_size = expected.len();
         let mut out = vec![0u8; hash_size];
         crypto_blake2b_keyed(&mut out, hash_size, key, key.len(), message);
-        assert_eq!(out.as_slice(), expected.as_slice(), "blake2b_keyed mismatch");
+        assert_eq!(
+            out.as_slice(),
+            expected.as_slice(),
+            "blake2b_keyed mismatch"
+        );
     }
 }
 
@@ -118,7 +125,11 @@ fn differential_blake2b() {
         for len in &lengths {
             let msg = rng.bytes(*len);
             let m = hex(&msg);
-            inputs.push(format!("crypto_blake2b {} {}", u32_hex(hash_size as u32), m));
+            inputs.push(format!(
+                "crypto_blake2b {} {}",
+                u32_hex(hash_size as u32),
+                m
+            ));
             let key = rng.bytes_range(1, 64);
             inputs.push(format!(
                 "crypto_blake2b_keyed {} {} {}",

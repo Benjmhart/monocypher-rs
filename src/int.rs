@@ -22,10 +22,7 @@ pub fn load24_le(s: &[u8; 3]) -> u32 {
 
 #[inline]
 pub fn load32_le(s: &[u8; 4]) -> u32 {
-    u32::from(s[0])
-        | (u32::from(s[1]) << 8)
-        | (u32::from(s[2]) << 16)
-        | (u32::from(s[3]) << 24)
+    u32::from(s[0]) | (u32::from(s[1]) << 8) | (u32::from(s[2]) << 16) | (u32::from(s[3]) << 24)
 }
 
 #[inline]
