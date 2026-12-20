@@ -98,7 +98,7 @@ pub fn crypto_aead_write(
     let mut auth_key = [0u8; 64];
     crypto_chacha20_djb(&mut auth_key, None, 64, &ctx.key, &ctx.nonce, ctx.counter);
     crypto_chacha20_djb(cipher_text, Some(plain_text), text_size, &ctx.key, &ctx.nonce,
-                        ctx.counter + 1);
+                        ctx.counter.wrapping_add(1));
     lock_auth(mac, &auth_key[0..32].try_into().unwrap(), ad, cipher_text);
     ctx.key.copy_from_slice(&auth_key[32..64]);
     auth_key.zeroize();
@@ -120,7 +120,7 @@ pub fn crypto_aead_read(
     let mismatch = crypto_verify16(mac, &real_mac);
     if mismatch == 0 {
         crypto_chacha20_djb(plain_text, Some(cipher_text), text_size, &ctx.key, &ctx.nonce,
-                            ctx.counter + 1);
+                            ctx.counter.wrapping_add(1));
         ctx.key.copy_from_slice(&auth_key[32..64]);
     }
     auth_key.zeroize();
