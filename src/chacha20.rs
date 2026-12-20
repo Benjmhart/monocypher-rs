@@ -136,7 +136,7 @@ pub fn crypto_chacha20_djb(
         tmp.zeroize();
     }
 
-    ctr = (input[12] as u64) + ((input[13] as u64) << 32) + (if remaining > 0 { 1 } else { 0 });
+    ctr = ((input[12] as u64) + ((input[13] as u64) << 32)).wrapping_add((remaining > 0) as u64);
 
     pool.zeroize();
     input.zeroize();
