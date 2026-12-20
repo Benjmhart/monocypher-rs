@@ -3,12 +3,16 @@
 Divergences and panics found by the q37 fixed-seed differential run
 (`tests/differential_random.rs`) against C Monocypher 4.0.3.
 
-Each finding has a matching `#[ignore]`d regression test in
-`tests/fuzz_findings.rs` (run with `cargo test --ignored` to reproduce).
+Still-unfixed findings have a matching `#[ignore]`d regression test in
+`tests/fuzz_findings.rs` (run with `cargo test --ignored` to reproduce); a
+fixed finding's test runs by default.
 
 ---
 
 ## Finding 1: `crypto_chacha20_djb` panics when the advanced counter wraps past 2^64
+
+- **Status**: **FIXED** in commit `39db10e` (chacha20: wrap the trailing +1
+  like C's u64 counter addition).  The regression test now runs by default.
 
 - **Function**: `crypto_chacha20_djb` (and, through it, `crypto_chacha20_ietf`
   and `crypto_chacha20_x` when their internal DJB counter reaches
@@ -39,9 +43,9 @@ Each finding has a matching `#[ignore]`d regression test in
   plain `+`, which overflows (and panics in debug) when the advanced counter
   crosses 2^64.
 
-**Root cause**: `src/chacha20.rs` line 139 uses non-wrapping `+`; the C
-original relies on defined unsigned wraparound.  The fix brief is left to
-bench-desk (no `src/` edit in this job).
+**Root cause**: `src/chacha20.rs` line 139 used non-wrapping `+`; the C
+original relies on defined unsigned wraparound.  Fixed by wrapping the
+advance in `wrapping_add` (commit `39db10e`).
 
 **Regression test**: `tests/fuzz_findings.rs`
-`chacha20_djb_counter_wraps_mod_2_64` (`#[ignore = "q37 finding 1"]`).
+`chacha20_djb_counter_wraps_mod_2_64` (runs by default since the fix).

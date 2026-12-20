@@ -91,14 +91,14 @@ panic).  Case counts from `cargo test --test differential_random -- --nocapture`
 | --- | --- | --- |
 | verify | `0x0123456789abcdef` | 20,602 |
 | blake2b | `0x243f6a8885a308d3` | 20,800 |
-| chacha20 | `0x9e3779b97f4a7c15` | 20,096 |
-| poly1305 | `0x3c6ef372fe94f82b` | 20,000 |
+| chacha20 | `0x9e3779b97f4a7c15` | 20,108 |
+| poly1305 | `0x3c6ef372fe94f82b` | 20,016 |
 | aead | `0x9ae16a3b2f90404f` | 25,549 |
 | x25519 | `0x6a09e667f3bcc909` | 20,340 |
 | eddsa | `0x94d049bb133111eb` | 22,235 |
 | elligator | `0xa54ff53a5f1d36f1` | 24,000 |
 | argon2 | `0xcbbb9d5dc1059ed8` | 612 |
-| **total** | | **174,234** |
+| **total** | | **174,262** |
 
 Total differential run time (debug): **21.31 s**.
 
@@ -111,9 +111,12 @@ Coverage notes:
 - `blake2b`: keyed and unkeyed one-shot, and incremental with random chunk
   splits vs the one-shot C oracle.
 - `chacha20`: djb/ietf/x with counters near 2^32 and the 2^64 overflow
-  boundary, plus `h`.  The wrap-past-2^64 case is a known finding (see
-  `FINDINGS.md`, q37 finding 1) and is exercised only by
-  `tests/fuzz_findings.rs`.
+  boundary, plus `h`.  The two u64-max counters (2^64-1 and 2^64-2) now
+  include partial trailing blocks (lengths 1, 63, 65), which is exactly the
+  finding-1 shape.  Random fuzzing missed it because the random IETF counter
+  stays in the u32 range and the original 2^64 cases were all multiples of 64,
+  so the advanced counter never wrapped.  It is covered here and by the fixed
+  regression test in `tests/fuzz_findings.rs`.
 - `x25519`: public key, DH, inverse, dirty variants and conversions with random
   scalars and edge scalars (all-zero, all-0xff, high bit, L, L-1, p).
 - `eddsa`: sign/verify/key pair, verify with flipped bits, non-canonical S
@@ -125,14 +128,14 @@ Coverage notes:
 - `argon2`: small bounded costs (nb_blocks 8/16/32, all three algorithms),
   with absent and present key/AD.
 
-## Gate status (q37)
+## Gate status
 
-- `CI=1 cargo test --all-targets -j 2` — **pass** (the single `#[ignore]`d
-  finding test is not run by default; it is reproduced with `cargo test
-  --ignored`).
+- `CI=1 cargo test --all-targets -j 2` — **pass** (debug; all 45 tests run by
+  default, no `#[ignore]`d tests remain).
+- `CI=1 cargo test --release --all-targets -j 2` — **pass**.
 - `cargo clippy --all-targets -- -D warnings` — **pass**.
-- `cargo fmt --check` — fails on 74 pre-existing `src/` hunks (and the
-  pre-existing `tests/` files) that predate this job; `src/` is forbidden to
-  edit in this job (q37 HARD RULE), so they are left untouched.  The two new
-  test files added here are rustfmt-clean.
-- `git diff 268a73d -- src/` — empty (verified).
+- `cargo fmt --check` — **pass** (the pre-existing `src/`/`tests/` hunks were
+  fixed by the `style: cargo fmt` commit in this round).
+- `MONOCYPHER_NO_ORACLE=1` is an explicit opt-out: every differential test
+  prints `SKIPPED: no oracle` and skips.  CI must never set it — a missing or
+  broken oracle must make the tests FAIL, never skip silently.
