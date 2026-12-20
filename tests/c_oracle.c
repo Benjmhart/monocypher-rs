@@ -122,37 +122,49 @@ static void blake2b_inc(u8 *hash, size_t hash_size, const u8 *key, size_t key_si
 }
 
 /* Writes plain_size bytes of ciphertext and (nchunks*16) bytes of macs. */
-static void aead_inc_write(u8 *ct, u8 *macs, const u8 *key, const u8 *nonce,
-                           size_t chunk, const u8 *ad, size_t ad_size,
-                           const u8 *plain, size_t plain_size) {
-    crypto_aead_ctx ctx;
-    crypto_aead_init_x(&ctx, key, nonce);
+static void aead_inc_write_ctx(u8 *ct, u8 *macs, crypto_aead_ctx *ctx,
+                               size_t chunk, const u8 *ad, size_t ad_size,
+                               const u8 *plain, size_t plain_size) {
     size_t off = 0;
     while (off < plain_size) {
         size_t n = plain_size - off < chunk ? plain_size - off : chunk;
-        crypto_aead_write(&ctx, ct + off, macs + (off / chunk) * 16,
+        crypto_aead_write(ctx, ct + off, macs + (off / chunk) * 16,
                           ad, ad_size, plain + off, n);
         off += n;
     }
 }
 
-/* Returns 0 if every chunk authenticated, -1 otherwise. */
-static int aead_inc_read(u8 *pt, const u8 *key, const u8 *nonce, size_t chunk,
-                         const u8 *ad, size_t ad_size, const u8 *macs,
-                         const u8 *ct, size_t ct_size) {
+static void aead_inc_write(u8 *ct, u8 *macs, const u8 *key, const u8 *nonce,
+                           size_t chunk, const u8 *ad, size_t ad_size,
+                           const u8 *plain, size_t plain_size) {
     crypto_aead_ctx ctx;
     crypto_aead_init_x(&ctx, key, nonce);
+    aead_inc_write_ctx(ct, macs, &ctx, chunk, ad, ad_size, plain, plain_size);
+}
+
+/* Returns 0 if every chunk authenticated, -1 otherwise. */
+static int aead_inc_read_ctx(u8 *pt, crypto_aead_ctx *ctx, size_t chunk,
+                             const u8 *ad, size_t ad_size, const u8 *macs,
+                             const u8 *ct, size_t ct_size) {
     int rc = 0;
     size_t off = 0;
     while (off < ct_size) {
         size_t n = ct_size - off < chunk ? ct_size - off : chunk;
-        if (crypto_aead_read(&ctx, pt + off, macs + (off / chunk) * 16,
+        if (crypto_aead_read(ctx, pt + off, macs + (off / chunk) * 16,
                              ad, ad_size, ct + off, n) != 0) {
             rc = -1;
         }
         off += n;
     }
     return rc;
+}
+
+static int aead_inc_read(u8 *pt, const u8 *key, const u8 *nonce, size_t chunk,
+                         const u8 *ad, size_t ad_size, const u8 *macs,
+                         const u8 *ct, size_t ct_size) {
+    crypto_aead_ctx ctx;
+    crypto_aead_init_x(&ctx, key, nonce);
+    return aead_inc_read_ctx(pt, &ctx, chunk, ad, ad_size, macs, ct, ct_size);
 }
 
 int main(void) {
@@ -465,6 +477,68 @@ int main(void) {
             static u8 pt[MAX_LEN];
             memset(pt, 0, olen);
             int rc = aead_inc_read(pt, a1, a2, chunk, a4, (size_t)n4, a5, a6, olen);
+            put_hex(pt, olen);
+            putchar(' ');
+            printf("%d", rc);
+            putchar('\n');
+        } else if (!strcmp(op, "crypto_aead_inc_write_djb")) {
+            // key(32) nonce(8) chunk(4) ad(var) plain(var)
+            if (n1 != 32 || n2 != 8 || n3 != 4) { puts("ERR"); continue; }
+            u32 chunk = read_u32_le(a3);
+            if (chunk == 0) chunk = 1;
+            size_t olen = (size_t)n5;
+            static u8 ct[MAX_LEN];
+            static u8 macs[MAX_LEN];
+            crypto_aead_ctx ctx;
+            crypto_aead_init_djb(&ctx, a1, a2);
+            aead_inc_write_ctx(ct, macs, &ctx, chunk, a4, (size_t)n4, a5, olen);
+            size_t nmacs = (olen + chunk - 1) / chunk;
+            put_hex(ct, olen);
+            putchar(' ');
+            put_hex(macs, nmacs * 16);
+            putchar('\n');
+        } else if (!strcmp(op, "crypto_aead_inc_read_djb")) {
+            // key(32) nonce(8) chunk(4) ad(var) macs(var) ciphertext(var)
+            if (n1 != 32 || n2 != 8 || n3 != 4) { puts("ERR"); continue; }
+            u32 chunk = read_u32_le(a3);
+            if (chunk == 0) chunk = 1;
+            size_t olen = (size_t)n6;
+            static u8 pt[MAX_LEN];
+            memset(pt, 0, olen);
+            crypto_aead_ctx ctx;
+            crypto_aead_init_djb(&ctx, a1, a2);
+            int rc = aead_inc_read_ctx(pt, &ctx, chunk, a4, (size_t)n4, a5, a6, olen);
+            put_hex(pt, olen);
+            putchar(' ');
+            printf("%d", rc);
+            putchar('\n');
+        } else if (!strcmp(op, "crypto_aead_inc_write_ietf")) {
+            // key(32) nonce(12) chunk(4) ad(var) plain(var)
+            if (n1 != 32 || n2 != 12 || n3 != 4) { puts("ERR"); continue; }
+            u32 chunk = read_u32_le(a3);
+            if (chunk == 0) chunk = 1;
+            size_t olen = (size_t)n5;
+            static u8 ct[MAX_LEN];
+            static u8 macs[MAX_LEN];
+            crypto_aead_ctx ctx;
+            crypto_aead_init_ietf(&ctx, a1, a2);
+            aead_inc_write_ctx(ct, macs, &ctx, chunk, a4, (size_t)n4, a5, olen);
+            size_t nmacs = (olen + chunk - 1) / chunk;
+            put_hex(ct, olen);
+            putchar(' ');
+            put_hex(macs, nmacs * 16);
+            putchar('\n');
+        } else if (!strcmp(op, "crypto_aead_inc_read_ietf")) {
+            // key(32) nonce(12) chunk(4) ad(var) macs(var) ciphertext(var)
+            if (n1 != 32 || n2 != 12 || n3 != 4) { puts("ERR"); continue; }
+            u32 chunk = read_u32_le(a3);
+            if (chunk == 0) chunk = 1;
+            size_t olen = (size_t)n6;
+            static u8 pt[MAX_LEN];
+            memset(pt, 0, olen);
+            crypto_aead_ctx ctx;
+            crypto_aead_init_ietf(&ctx, a1, a2);
+            int rc = aead_inc_read_ctx(pt, &ctx, chunk, a4, (size_t)n4, a5, a6, olen);
             put_hex(pt, olen);
             putchar(' ');
             printf("%d", rc);
