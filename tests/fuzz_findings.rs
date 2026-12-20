@@ -1,10 +1,9 @@
 //! Regression tests for the divergences found by the q37 fixed-seed
 //! differential run (`tests/differential_random.rs`).
 //!
-//! Each test documents a still-unfixed finding (see `FINDINGS.md` at the crate
-//! root) and is `#[ignore]`d so the default `cargo test` stays green.  Running
-//! `cargo test --ignored` reproduces each finding: today the test FAILS
-//! (panics), and once the fix lands it will PASS.
+//! Each test documents a finding (see `FINDINGS.md` at the crate root).
+//! Still-unfixed findings are `#[ignore]`d so the default `cargo test` stays
+//! green; a finding that has been fixed runs by default.
 
 #![forbid(unsafe_code)]
 
@@ -14,7 +13,6 @@ use monocypher_rs::crypto_chacha20_djb;
 /// advanced counter crosses 2^64, instead of wrapping modulo 2^64 like the C
 /// unsigned addition.
 #[test]
-#[ignore = "q37 finding 1"]
 fn chacha20_djb_counter_wraps_mod_2_64() {
     let key = [0u8; 32];
     let nonce = [0u8; 8];

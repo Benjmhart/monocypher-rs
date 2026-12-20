@@ -751,11 +751,11 @@ fn differential_chacha20() {
     }
 
     // Counters near 2^32 (u32 counter space) and the 2^64 overflow boundary.
-    // For the two u64-max counters the lengths are multiples of 64, so the
-    // advanced counter stays representable and the differential test does not
-    // trip the known q37 finding 1 (the port's debug-mode overflow when the
-    // advanced counter wraps past 2^64).  Those wrap cases live in
-    // tests/fuzz_findings.rs.
+    // The two u64-max counters include partial trailing blocks (lengths 1, 63
+    // and 65) so the advanced counter wraps past 2^64 exactly as the C u64
+    // addition does; lengths 0, 64 and 128 cover the full-block and empty
+    // paths.  The q37 finding-1 regression test in tests/fuzz_findings.rs now
+    // runs by default as well.
     let key: [u8; 32] = rng.bytes(32).as_slice().try_into().unwrap();
     let nonce8: [u8; 8] = rng.bytes(8).as_slice().try_into().unwrap();
     let nonce24: [u8; 24] = rng.bytes(24).as_slice().try_into().unwrap();
@@ -789,7 +789,7 @@ fn differential_chacha20() {
         }
     }
     for ctr64 in [0xffff_ffff_ffff_fffe, 0xffff_ffff_ffff_ffff] {
-        for len in [0usize, 64, 128] {
+        for len in [0usize, 1, 63, 64, 65, 128] {
             let plain = rng.bytes(len);
             let p = if plain.is_empty() {
                 "-".to_string()
