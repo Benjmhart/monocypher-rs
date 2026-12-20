@@ -861,6 +861,16 @@ fn differential_poly1305() {
         ));
     }
 
+    // Extreme r/s limbs: an all-0xff key and all-0xff message blocks drive
+    // the Poly1305 limb arithmetic to its upper bounds (the key's r is masked
+    // to 0x0fffffff/0x0ffffffc, so the u64 products stay below 2^64).  Run in
+    // debug to confirm no limb-overflow panic.
+    let ff_key = [0xffu8; 32];
+    for len in [0usize, 1, 15, 16, 17, 31, 32, 33, 63, 64, 65, 127, 128, 129, 256, 257] {
+        let msg = vec![0xffu8; len];
+        inputs.push(format!("crypto_poly1305 {} {}", hex(&ff_key), hex(&msg)));
+    }
+
     assert!(inputs.len() >= 20_000, "poly1305 cases: {}", inputs.len());
     eprintln!("differential_poly1305: {} cases", inputs.len());
     compare_seed(SEED, &inputs, run_rust);
