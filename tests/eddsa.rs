@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 
 mod common;
-use common::{compare, hex, parse_vectors, require_oracle, run_c, unhex, vector_path, Rng};
+use common::{Rng, compare, hex, parse_vectors, require_oracle, run_c, unhex, vector_path};
 use monocypher_rs::{
     crypto_eddsa_check, crypto_eddsa_check_equation, crypto_eddsa_key_pair, crypto_eddsa_mul_add,
     crypto_eddsa_reduce, crypto_eddsa_scalarbase, crypto_eddsa_sign, crypto_eddsa_trim_scalar,
@@ -113,7 +113,10 @@ fn known_answer_sign() {
 #[test]
 fn scalarbase_known_answer() {
     // The EdDSA base point is the canonical curve25519 base point.
-    let one = [1u8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    let one = [
+        1u8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0,
+    ];
     let mut pt = [0u8; 32];
     crypto_eddsa_scalarbase(&mut pt, &one);
     assert_eq!(
@@ -133,7 +136,11 @@ fn differential_eddsa() {
         let seed = rng.bytes(32);
         let msg = rng.bytes_mod(200);
         inputs.push(format!("crypto_eddsa_key_pair {}", hex(&seed)));
-        inputs.push(format!("crypto_eddsa_sign_check {} {}", hex(&seed), hex(&msg)));
+        inputs.push(format!(
+            "crypto_eddsa_sign_check {} {}",
+            hex(&seed),
+            hex(&msg)
+        ));
 
         let sk = rng.bytes(64);
         inputs.push(format!("crypto_eddsa_sign {} {}", hex(&sk), hex(&msg)));
@@ -215,7 +222,9 @@ fn differential_eddsa() {
 
 #[test]
 fn upstream_ed25519_check_vectors() {
-    let Some(_) = require_oracle() else { return; };
+    let Some(_) = require_oracle() else {
+        return;
+    };
     // Record layout: public key, message, signature, expected result (00 =
     // accept, ff = reject).  SHA-512 h_ram is computed by the C oracle (this
     // crate does not port SHA-512); the Rust side then checks only the EdDSA
@@ -242,7 +251,8 @@ fn upstream_ed25519_check_vectors() {
         let accepted = crypto_eddsa_check_equation(&sig, &pk, &h) == 0;
         let expected_accept = v[3].as_slice() == [0u8];
         assert_eq!(
-            accepted, expected_accept,
+            accepted,
+            expected_accept,
             "ed25519 check vector mismatch: pk={} msg={} sig={}",
             hex(&v[0]),
             hex(&v[1]),
@@ -253,7 +263,9 @@ fn upstream_ed25519_check_vectors() {
 
 #[test]
 fn non_canonical_s_is_rejected() {
-    let Some(_) = require_oracle() else { return; };
+    let Some(_) = require_oracle() else {
+        return;
+    };
     // Take a valid record and compute h_ram = SHA-512(R || A || M) mod L via
     // the oracle.  Replacing S with S + L keeps the equation valid but makes
     // S non-canonical (S >= L), so both Rust and C must reject it.
@@ -274,7 +286,11 @@ fn non_canonical_s_is_rejected() {
     let h: [u8; 32] = unhex(&hrams[0]).as_slice().try_into().unwrap();
 
     // Sanity: the original signature is accepted by the Rust equation check.
-    assert_eq!(crypto_eddsa_check_equation(&sig, &pk, &h), 0, "valid signature rejected");
+    assert_eq!(
+        crypto_eddsa_check_equation(&sig, &pk, &h),
+        0,
+        "valid signature rejected"
+    );
 
     // S' = S + L (little-endian 256-bit addition; S < L so no 256-bit wrap).
     let l = unhex("edd3f55c1a631258d69cf7a2def9de1400000000000000000000000000000010");

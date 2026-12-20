@@ -1,10 +1,10 @@
 #![forbid(unsafe_code)]
 
 mod common;
-use common::{compare, hex, parse_vectors, u32_hex, unhex, vector_path, LENGTHS, Rng};
+use common::{LENGTHS, Rng, compare, hex, parse_vectors, u32_hex, unhex, vector_path};
 use monocypher_rs::{
-    crypto_poly1305, crypto_poly1305_final, crypto_poly1305_init, crypto_poly1305_update,
-    Poly1305Ctx,
+    Poly1305Ctx, crypto_poly1305, crypto_poly1305_final, crypto_poly1305_init,
+    crypto_poly1305_update,
 };
 
 fn run_rust(input: &str) -> String {

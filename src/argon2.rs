@@ -12,8 +12,7 @@
 //!   * Every block and intermediate that holds secret material is wiped
 //!     (see [PORTING.md] "Wipes").
 
-use crate::blake2b::{crypto_blake2b, crypto_blake2b_final,
-    crypto_blake2b_update};
+use crate::blake2b::{crypto_blake2b, crypto_blake2b_final, crypto_blake2b_update};
 use crate::int::{load64_le, store32_le, store64_le_buf};
 use zeroize::Zeroize;
 
@@ -26,10 +25,10 @@ pub const CRYPTO_ARGON2_ID: u32 = 2;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct CryptoArgon2Config {
-    pub algorithm: u32,  // Argon2d, Argon2i, Argon2id
-    pub nb_blocks: u32,  // memory hardness, >= 8 * nb_lanes
-    pub nb_passes: u32,  // CPU hardness, >= 1 (>= 3 recommended for Argon2i)
-    pub nb_lanes: u32,   // parallelism level (single threaded anyway)
+    pub algorithm: u32, // Argon2d, Argon2i, Argon2id
+    pub nb_blocks: u32, // memory hardness, >= 8 * nb_lanes
+    pub nb_passes: u32, // CPU hardness, >= 1 (>= 3 recommended for Argon2i)
+    pub nb_lanes: u32,  // parallelism level (single threaded anyway)
 }
 
 fn copy_block(dst: &mut [u64], src: &[u64]) {
@@ -56,22 +55,31 @@ fn lsb(x: u64) -> u64 {
 /// The C Argon2 `G` macro, as a pure function of its four inputs.
 #[inline]
 fn g_argon(mut a: u64, mut b: u64, mut c: u64, mut d: u64) -> (u64, u64, u64, u64) {
-    a = a.wrapping_add(b).wrapping_add(lsb(a).wrapping_mul(lsb(b)) << 1);
+    a = a
+        .wrapping_add(b)
+        .wrapping_add(lsb(a).wrapping_mul(lsb(b)) << 1);
     d = rotr64(d ^ a, 32);
-    c = c.wrapping_add(d).wrapping_add(lsb(c).wrapping_mul(lsb(d)) << 1);
+    c = c
+        .wrapping_add(d)
+        .wrapping_add(lsb(c).wrapping_mul(lsb(d)) << 1);
     b = rotr64(b ^ c, 24);
-    a = a.wrapping_add(b).wrapping_add(lsb(a).wrapping_mul(lsb(b)) << 1);
+    a = a
+        .wrapping_add(b)
+        .wrapping_add(lsb(a).wrapping_mul(lsb(b)) << 1);
     d = rotr64(d ^ a, 16);
-    c = c.wrapping_add(d).wrapping_add(lsb(c).wrapping_mul(lsb(d)) << 1);
+    c = c
+        .wrapping_add(d)
+        .wrapping_add(lsb(c).wrapping_mul(lsb(d)) << 1);
     b = rotr64(b ^ c, 63);
     (a, b, c, d)
 }
 
 fn g_block(b: &mut [u64], idx: [usize; 16]) {
-    let mut s = [b[idx[0]], b[idx[1]], b[idx[2]], b[idx[3]],
-                 b[idx[4]], b[idx[5]], b[idx[6]], b[idx[7]],
-                 b[idx[8]], b[idx[9]], b[idx[10]], b[idx[11]],
-                 b[idx[12]], b[idx[13]], b[idx[14]], b[idx[15]]];
+    let mut s = [
+        b[idx[0]], b[idx[1]], b[idx[2]], b[idx[3]], b[idx[4]], b[idx[5]], b[idx[6]], b[idx[7]],
+        b[idx[8]], b[idx[9]], b[idx[10]], b[idx[11]], b[idx[12]], b[idx[13]], b[idx[14]],
+        b[idx[15]],
+    ];
     (s[0], s[4], s[8], s[12]) = g_argon(s[0], s[4], s[8], s[12]);
     (s[1], s[5], s[9], s[13]) = g_argon(s[1], s[5], s[9], s[13]);
     (s[2], s[6], s[10], s[14]) = g_argon(s[2], s[6], s[10], s[14]);
@@ -80,22 +88,72 @@ fn g_block(b: &mut [u64], idx: [usize; 16]) {
     (s[1], s[6], s[11], s[12]) = g_argon(s[1], s[6], s[11], s[12]);
     (s[2], s[7], s[8], s[13]) = g_argon(s[2], s[7], s[8], s[13]);
     (s[3], s[4], s[9], s[14]) = g_argon(s[3], s[4], s[9], s[14]);
-    b[idx[0]] = s[0]; b[idx[1]] = s[1]; b[idx[2]] = s[2]; b[idx[3]] = s[3];
-    b[idx[4]] = s[4]; b[idx[5]] = s[5]; b[idx[6]] = s[6]; b[idx[7]] = s[7];
-    b[idx[8]] = s[8]; b[idx[9]] = s[9]; b[idx[10]] = s[10]; b[idx[11]] = s[11];
-    b[idx[12]] = s[12]; b[idx[13]] = s[13]; b[idx[14]] = s[14]; b[idx[15]] = s[15];
+    b[idx[0]] = s[0];
+    b[idx[1]] = s[1];
+    b[idx[2]] = s[2];
+    b[idx[3]] = s[3];
+    b[idx[4]] = s[4];
+    b[idx[5]] = s[5];
+    b[idx[6]] = s[6];
+    b[idx[7]] = s[7];
+    b[idx[8]] = s[8];
+    b[idx[9]] = s[9];
+    b[idx[10]] = s[10];
+    b[idx[11]] = s[11];
+    b[idx[12]] = s[12];
+    b[idx[13]] = s[13];
+    b[idx[14]] = s[14];
+    b[idx[15]] = s[15];
 }
 
 fn g_rounds(block: &mut [u64]) {
     // column rounds
     for i in (0..128).step_by(16) {
-        g_block(block, [i, i+1, i+2, i+3, i+4, i+5, i+6, i+7,
-                        i+8, i+9, i+10, i+11, i+12, i+13, i+14, i+15]);
+        g_block(
+            block,
+            [
+                i,
+                i + 1,
+                i + 2,
+                i + 3,
+                i + 4,
+                i + 5,
+                i + 6,
+                i + 7,
+                i + 8,
+                i + 9,
+                i + 10,
+                i + 11,
+                i + 12,
+                i + 13,
+                i + 14,
+                i + 15,
+            ],
+        );
     }
     // row rounds
     for i in (0..16).step_by(2) {
-        g_block(block, [i, i+1, i+16, i+17, i+32, i+33, i+48, i+49,
-                        i+64, i+65, i+80, i+81, i+96, i+97, i+112, i+113]);
+        g_block(
+            block,
+            [
+                i,
+                i + 1,
+                i + 16,
+                i + 17,
+                i + 32,
+                i + 33,
+                i + 48,
+                i + 49,
+                i + 64,
+                i + 65,
+                i + 80,
+                i + 81,
+                i + 96,
+                i + 97,
+                i + 112,
+                i + 113,
+            ],
+        );
     }
 }
 
@@ -123,12 +181,17 @@ fn extended_hash(digest: &mut [u8], digest_size: u32, input: &[u8]) {
             let mut in_block = [0u8; 64];
             in_block.copy_from_slice(&digest[inn as usize..][..64]);
             crypto_blake2b(&mut digest[out as usize..][..64], 64, &in_block);
-            i += 1; inn += 32; out += 32;
+            i += 1;
+            inn += 32;
+            out += 32;
         }
         let mut in_block = [0u8; 64];
         in_block.copy_from_slice(&digest[inn as usize..][..64]);
-        crypto_blake2b(&mut digest[out as usize..][..(digest_size - 32 * r) as usize],
-                       (digest_size - 32 * r) as usize, &in_block);
+        crypto_blake2b(
+            &mut digest[out as usize..][..(digest_size - 32 * r) as usize],
+            (digest_size - 32 * r) as usize,
+            &in_block,
+        );
     }
 }
 
@@ -149,10 +212,15 @@ fn blake_update_32_buf(ctx: &mut crate::blake2b::Blake2bCtx, buf: &[u8]) {
 ///
 /// `hash_size` is inferred from `hash.len()`. `work_area` must hold at least
 /// `config.nb_blocks` u64 limbs (`config.nb_blocks * 8` bytes).
-pub fn crypto_argon2(hash: &mut [u8], work_area: &mut [u64],
-                     config: CryptoArgon2Config,
-                     pass: &[u8], salt: &[u8],
-                     key: Option<&[u8]>, ad: Option<&[u8]>) {
+pub fn crypto_argon2(
+    hash: &mut [u8],
+    work_area: &mut [u64],
+    config: CryptoArgon2Config,
+    pass: &[u8],
+    salt: &[u8],
+    key: Option<&[u8]>,
+    ad: Option<&[u8]>,
+) {
     let hash_size = hash.len() as u32;
     let segment_size = config.nb_blocks / config.nb_lanes / 4;
     let lane_size = segment_size * 4;
@@ -262,15 +330,14 @@ pub fn crypto_argon2(hash: &mut [u8], work_area: &mut [u64],
                     };
                     // The C adds `(u32)-1` for the very first block of a
                     // lane; that unsigned addition wraps, so use wrapping_add.
-                    let window_size: u32 = (nb_segments * segment_size).wrapping_add(
-                        if lane == segment {
+                    let window_size: u32 =
+                        (nb_segments * segment_size).wrapping_add(if lane == segment {
                             block.wrapping_sub(1)
                         } else if block == 0 {
                             u32::MAX
                         } else {
                             0
-                        },
-                    );
+                        });
                     let j1 = index_seed & 0xffffffff;
                     let x = (j1 * j1) >> 32;
                     let y = ((window_size as u64) * x) >> 32;
@@ -279,9 +346,15 @@ pub fn crypto_argon2(hash: &mut [u8], work_area: &mut [u64],
                     let index = (lane as u64) * (lane_size as u64) + r;
 
                     // shuffle previous & reference into current
-                    copy_block(&mut tmp, &blocks[previous_base..previous_base + BLOCK_WORDS]);
+                    copy_block(
+                        &mut tmp,
+                        &blocks[previous_base..previous_base + BLOCK_WORDS],
+                    );
                     let reference_base = index as usize * BLOCK_WORDS;
-                    xor_block(&mut tmp, &blocks[reference_base..reference_base + BLOCK_WORDS]);
+                    xor_block(
+                        &mut tmp,
+                        &blocks[reference_base..reference_base + BLOCK_WORDS],
+                    );
                     if pass == 0 {
                         copy_block(&mut blocks[current_base..current_base + BLOCK_WORDS], &tmp);
                     } else {
@@ -310,8 +383,11 @@ pub fn crypto_argon2(hash: &mut [u8], work_area: &mut [u64],
 
     // serialize last block
     let mut final_block = [0u8; 1024];
-    store64_le_buf(&mut final_block,
-        &blocks[last_base..last_base + BLOCK_WORDS], BLOCK_WORDS);
+    store64_le_buf(
+        &mut final_block,
+        &blocks[last_base..last_base + BLOCK_WORDS],
+        BLOCK_WORDS,
+    );
 
     // wipe work area
     for v in &mut blocks[..(128 * nb_blocks) as usize] {

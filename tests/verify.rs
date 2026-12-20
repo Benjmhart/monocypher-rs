@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 
 mod common;
-use common::{compare, hex, unhex, Rng};
+use common::{Rng, compare, hex, unhex};
 use monocypher_rs::{crypto_verify16, crypto_verify32, crypto_verify64};
 
 fn run_rust(input: &str) -> String {
@@ -34,8 +34,16 @@ fn differential_verify() {
     for size in [16usize, 32, 64] {
         let zeros = vec![0u8; size];
         let ones = vec![1u8; size];
-        inputs.push(format!("crypto_verify{size} {} {}", hex(&zeros), hex(&zeros)));
-        inputs.push(format!("crypto_verify{size} {} {}", hex(&zeros), hex(&ones)));
+        inputs.push(format!(
+            "crypto_verify{size} {} {}",
+            hex(&zeros),
+            hex(&zeros)
+        ));
+        inputs.push(format!(
+            "crypto_verify{size} {} {}",
+            hex(&zeros),
+            hex(&ones)
+        ));
     }
     // Random pairs.
     for _ in 0..4000 {

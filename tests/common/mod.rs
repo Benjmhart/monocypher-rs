@@ -47,7 +47,10 @@ pub fn unhex(text: &str) -> Vec<u8> {
         return Vec::new();
     }
     let bytes = text.as_bytes();
-    assert!(bytes.len().is_multiple_of(2), "odd-length hex field: {text}");
+    assert!(
+        bytes.len().is_multiple_of(2),
+        "odd-length hex field: {text}"
+    );
     (0..bytes.len() / 2)
         .map(|i| (hex_val(bytes[2 * i]) << 4) | hex_val(bytes[2 * i + 1]))
         .collect()
@@ -139,8 +142,7 @@ pub fn run_c(inputs: &[String]) -> Vec<String> {
         output.status,
         String::from_utf8_lossy(&output.stderr)
     );
-    write_result
-        .unwrap_or_else(|e| panic!("failed to write to the C oracle: {e}"));
+    write_result.unwrap_or_else(|e| panic!("failed to write to the C oracle: {e}"));
     let stdout = String::from_utf8(output.stdout).unwrap();
     let lines: Vec<String> = stdout.lines().map(str::to_owned).collect();
     assert_eq!(
@@ -180,9 +182,7 @@ pub fn compare<F: Fn(&str) -> String>(inputs: &[String], run_rust: F) {
 
 /// Fixed message-length set used by the differential tests (boundaries around
 /// the 64-byte ChaCha block, the 128-byte BLAKE2b block and powers of two).
-pub const LENGTHS: &[usize] = &[
-    0, 1, 15, 16, 17, 63, 64, 65, 127, 128, 129, 255, 256, 257,
-];
+pub const LENGTHS: &[usize] = &[0, 1, 15, 16, 17, 63, 64, 65, 127, 128, 129, 255, 256, 257];
 
 /// Small deterministic PRNG (no `rand` dependency).
 pub struct Rng(pub u64);

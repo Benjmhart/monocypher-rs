@@ -1,8 +1,8 @@
 #![forbid(unsafe_code)]
 
 mod common;
-use common::{compare, hex, parse_vectors, unhex, vector_path, Rng};
-use monocypher_rs::{crypto_argon2, CryptoArgon2Config, CRYPTO_ARGON2_ID};
+use common::{Rng, compare, hex, parse_vectors, unhex, vector_path};
+use monocypher_rs::{CRYPTO_ARGON2_ID, CryptoArgon2Config, crypto_argon2};
 
 fn config_from_bytes(c: &[u8; 16]) -> monocypher_rs::CryptoArgon2Config {
     monocypher_rs::CryptoArgon2Config {

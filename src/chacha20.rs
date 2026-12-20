@@ -100,14 +100,17 @@ pub fn crypto_chacha20_djb(
             Some(pt) => {
                 for j in 0..16 {
                     let p = pool[j].wrapping_add(input[j]);
-                    let c = p ^ load32_le(&pt[ct_ptr + j * 4..ct_ptr + j * 4 + 4].try_into().unwrap());
-                    cipher_text[ct_ptr + j * 4..ct_ptr + j * 4 + 4].copy_from_slice(&c.to_le_bytes());
+                    let c =
+                        p ^ load32_le(&pt[ct_ptr + j * 4..ct_ptr + j * 4 + 4].try_into().unwrap());
+                    cipher_text[ct_ptr + j * 4..ct_ptr + j * 4 + 4]
+                        .copy_from_slice(&c.to_le_bytes());
                 }
             }
             None => {
                 for j in 0..16 {
                     let p = pool[j].wrapping_add(input[j]);
-                    cipher_text[ct_ptr + j * 4..ct_ptr + j * 4 + 4].copy_from_slice(&p.to_le_bytes());
+                    cipher_text[ct_ptr + j * 4..ct_ptr + j * 4 + 4]
+                        .copy_from_slice(&p.to_le_bytes());
                 }
             }
         }
@@ -136,7 +139,7 @@ pub fn crypto_chacha20_djb(
         tmp.zeroize();
     }
 
-    ctr = (input[12] as u64) + ((input[13] as u64) << 32) + (if remaining > 0 { 1 } else { 0 });
+    ctr = ((input[12] as u64) + ((input[13] as u64) << 32)).wrapping_add((remaining > 0) as u64);
 
     pool.zeroize();
     input.zeroize();
@@ -153,8 +156,16 @@ pub fn crypto_chacha20_ietf(
     nonce: &[u8; 12],
     ctr: u32,
 ) -> u32 {
-    let big_ctr = (ctr as u64) + ((u32::from_le_bytes(nonce[0..4].try_into().unwrap()) as u64) << 32);
-    crypto_chacha20_djb(cipher_text, plain_text, text_size, key, &nonce[4..12].try_into().unwrap(), big_ctr) as u32
+    let big_ctr =
+        (ctr as u64) + ((u32::from_le_bytes(nonce[0..4].try_into().unwrap()) as u64) << 32);
+    crypto_chacha20_djb(
+        cipher_text,
+        plain_text,
+        text_size,
+        key,
+        &nonce[4..12].try_into().unwrap(),
+        big_ctr,
+    ) as u32
 }
 
 /// XChaCha20: `sub_key = chacha20_h(key, nonce[0..16])`, then DJB with

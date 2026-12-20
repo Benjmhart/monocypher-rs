@@ -14,9 +14,10 @@
 //!     (see [PORTING.md] "Wipes").
 
 use crate::chacha20::crypto_chacha20_djb;
-use crate::fe::{fe_add, fe_ccopy, fe_frombytes, fe_frombytes_mask, fe_isodd,
-    fe_mul, fe_mul_small, fe_neg, fe_sq, fe_sub, fe_tobytes, A, A2, FE_ONE,
-    UFACTOR};
+use crate::fe::{
+    A, A2, FE_ONE, UFACTOR, fe_add, fe_ccopy, fe_frombytes, fe_frombytes_mask, fe_isodd, fe_mul,
+    fe_mul_small, fe_neg, fe_sq, fe_sub, fe_tobytes,
+};
 use crate::x25519::crypto_x25519_dirty_fast;
 use zeroize::Zeroize;
 
@@ -51,11 +52,9 @@ pub fn crypto_elligator_map(curve: &mut [u8; 32], hidden: &[u8; 32]) {
 
 /// `crypto_elligator_rev(hidden[32], public_key[32], tweak) -> i32`
 /// Returns 0 on success, -1 if the point is not representable.
-pub fn crypto_elligator_rev(hidden: &mut [u8; 32],
-                            public_key: &[u8; 32],
-                            tweak: u8) -> i32 {
+pub fn crypto_elligator_rev(hidden: &mut [u8; 32], public_key: &[u8; 32], tweak: u8) -> i32 {
     let mut t1 = fe_frombytes(public_key); // t1 = u
-    let mut t2 = fe_add(t1, A);            // t2 = u + A
+    let mut t2 = fe_add(t1, A); // t2 = u + A
     let mut t3 = fe_mul(t1, t2);
     t3 = fe_mul_small(t3, -2);
     let (isr, is_square) = crate::fe::invsqrt(&t3);
@@ -75,9 +74,11 @@ pub fn crypto_elligator_rev(hidden: &mut [u8; 32],
 }
 
 /// `crypto_elligator_key_pair(hidden[32], secret_key[32], seed[32])`.
-pub fn crypto_elligator_key_pair(hidden: &mut [u8; 32],
-                                 secret_key: &mut [u8; 32],
-                                 seed: &mut [u8; 32]) {
+pub fn crypto_elligator_key_pair(
+    hidden: &mut [u8; 32],
+    secret_key: &mut [u8; 32],
+    seed: &mut [u8; 32],
+) {
     let mut pk = [0u8; 32];
     let mut buf = [0u8; 64];
     buf[32..64].copy_from_slice(seed);
