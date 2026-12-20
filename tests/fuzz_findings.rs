@@ -9,8 +9,8 @@
 
 use monocypher_rs::crypto_chacha20_djb;
 
-/// Finding 1: `crypto_chacha20_djb` panics (debug-mode overflow) when the
-/// advanced counter crosses 2^64, instead of wrapping modulo 2^64 like the C
+/// Finding 1 (fixed): `crypto_chacha20_djb` used to panic (debug-mode overflow)
+/// when the advanced counter crossed 2^64; it now wraps modulo 2^64 like the C
 /// unsigned addition.
 #[test]
 fn chacha20_djb_counter_wraps_mod_2_64() {
